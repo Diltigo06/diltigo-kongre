@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diltigo · Sürpriz Kart Çekimi</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04060f;
+  --ink:#e8ecff;
+  --dim:#5a6180;
+  --card:#0d1120;
+  --edge:rgba(255,255,255,0.06);
+  --r1:#ff4d6d;--r2:#c77dff;--r3:#48cae4;--r4:#f8961e;--r5:#43d98b;
+  --rad:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Outfit',sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ── MESH BG ── */
+.mesh{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 20%, rgba(199,125,255,.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 80% 80%, rgba(255,77,109,.10) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 60% 30%, rgba(72,202,228,.08) 0%, transparent 70%);
+  animation:meshShift 20s ease-in-out infinite alternate;
+}
+@keyframes meshShift{0%{opacity:.8}100%{opacity:1;filter:hue-rotate(30deg)}}
+
+/* ── NOISE ── */
+.noise{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.03;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── LAYOUT ── */
+.wrap{position:relative;z-index:2;max-width:680px;margin:0 auto;padding:0 20px 80px}
+
+/* ── HEADER ── */
+header{text-align:center;padding:52px 0 40px}
+.logo{
+  display:inline-flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.05);border:1px solid var(--edge);
+  border-radius:50px;padding:8px 20px 8px 12px;
+  font-family:'Unbounded',sans-serif;font-size:.7rem;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;
+  color:rgba(255,255,255,.6);
+}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--r3);box-shadow:0 0 10px var(--r3);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+h1{
+  font-family:'Unbounded',sans-serif;
+  font-size:clamp(1.8rem,6vw,3rem);
+  font-weight:900;line-height:1.1;
+  margin-bottom:14px;
+  background:linear-gradient(135deg,#fff 0%,rgba(199,125,255,.9) 50%,rgba(72,202,228,.8));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.sub{color:var(--dim);font-size:.95rem;line-height:1.65;max-width:420px;margin:0 auto 32px}
+.counter-row{
+  display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:8px;
+}
+.ctr{
+  background:rgba(255,255,255,.04);border:1px solid var(--edge);
+  border-radius:12px;padding:10px 18px;text-align:center;min-width:90px;
+}
+.ctr-n{font-family:'Unbounded',sans-serif;font-size:1.4rem;font-weight:900;line-height:1}
+.ctr-l{font-size:.7rem;color:var(--dim);margin-top:4px;text-transform:uppercase;letter-spacing:1px}
+.ctr-n.c1{color:var(--r1)}.ctr-n.c2{color:var(--r2)}.ctr-n.c3{color:var(--r3)}.ctr-n.c4{color:var(--r4)}.ctr-n.c5{color:var(--r5)}
+
+/* ── DIFFICULTY FILTER ── */
+.filter{
+  display:flex;justify-content:center;gap:8px;flex-wrap:wrap;
+  margin-bottom:32px;
+}
+.fbtn{
+  background:transparent;border:1px solid var(--edge);color:var(--dim);
+  border-radius:50px;padding:8px 18px;font-size:.8rem;font-weight:600;
+  cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;
+}
+.fbtn.on{color:#fff;border-color:currentColor}
+.fbtn[data-d="all"].on{border-color:rgba(255,255,255,.4);color:#fff}
+.fbtn[data-d="⭐"].on{border-color:var(--r5);color:var(--r5);background:rgba(67,217,139,.08)}
+.fbtn[data-d="⭐⭐"].on{border-color:var(--r4);color:var(--r4);background:rgba(248,150,30,.08)}
+.fbtn[data-d="⭐⭐⭐"].on{border-color:var(--r1);color:var(--r1);background:rgba(255,77,109,.08)}
+.fbtn[data-d="gorev"].on{border-color:var(--r2);color:var(--r2);background:rgba(199,125,255,.08)}
+
+/* ── DRAW BUTTON ── */
+.draw-area{display:flex;flex-direction:column;align-items:center;gap:20px;margin-bottom:36px}
+.btn-draw{
+  position:relative;
+  background:none;border:none;cursor:pointer;
+  width:200px;height:200px;
+  border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+  outline:none;
+}
+.btn-draw::before{
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--r2),var(--r1),var(--r4),var(--r3),var(--r2));
+  animation:spin 4s linear infinite;
+  padding:3px;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+.btn-draw::after{
+  content:'';position:absolute;inset:3px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #1a1f35, #080b14);
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-draw:hover{transform:scale(1.07)}
+.btn-draw:active{transform:scale(.96)}
+.btn-draw.spinning{animation:shake .5s ease-in-out}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(5deg)}}
+.btn-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.btn-icon{font-size:2.8rem;line-height:1}
+.btn-label{font-family:'Unbounded',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.btn-hint{font-size:.75rem;color:var(--dim);text-align:center;max-width:260px}
+
+/* ── CARD ── */
+.card-wrap{
+  width:100%;display:none;
+  animation:cardIn .5s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+.card-wrap.show{display:block}
+@keyframes cardIn{
+  0%{opacity:0;transform:translateY(30px) scale(.95)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--edge);
+  border-radius:var(--rad);
+  overflow:hidden;
+  position:relative;
+}
+.card-glow{
+  position:absolute;top:-60px;left:50%;transform:translateX(-50%);
+  width:300px;height:120px;border-radius:50%;filter:blur(40px);opacity:.35;
+  pointer-events:none;
+}
+.card-top{
+  padding:28px 28px 0;
+  position:relative;
+}
+.card-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  border-radius:50px;padding:5px 14px 5px 10px;
+  font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  margin-bottom:16px;
+}
+.card-badge .bdot{width:7px;height:7px;border-radius:50%}
+.card-num{
+  position:absolute;top:28px;right:28px;
+  font-family:'Unbounded',sans-serif;font-size:3.5rem;font-weight:900;
+  opacity:.05;line-height:1;color:#fff;
+  user-select:none;
+}
+.card-category{
+  font-size:.72rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--dim);margin-bottom:10px;
+}
+.card-question{
+  font-family:'Unbounded',sans-serif;
+  font-size:clamp(1rem,3vw,1.25rem);
+  font-weight:700;line-height:1.45;
+  margin-bottom:14px;
+}
+.card-hint{
+  font-size:.87rem;color:var(--dim);line-height:1.65;
+  background:rgba(255,255,255,.03);border-radius:10px;padding:12px 14px;
+  border-left:3px solid rgba(255,255,255,.1);
+  margin-bottom:20px;
+}
+.card-hint .hl{font-style:italic;color:rgba(255,255,255,.7)}
+
+/* TIMER in card */
+.card-timer{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:0 28px 20px;
+}
+.tbtn{
+  background:linear-gradient(135deg,var(--r1),#c1121f);
+  color:#fff;border:none;border-radius:10px;padding:10px 22px;
+  font-size:.85rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;
+  transition:transform .15s,opacity .15s;
+  box-shadow:0 4px 18px rgba(255,77,109,.35);
+}
+.tbtn:hover{transform:scale(1.05)}.tbtn:disabled{opacity:.45;transform:none}
+.tdisp{font-family:'Unbounded',sans-serif;font-size:1.8rem;font-weight:900;display:none}
+.tdisp.run{display:block;color:var(--r4)}.tdisp.warn{color:var(--r1)!important}.tdisp.done{display:block;color:var(--r5)}
+
+/* DIVIDER */
+.card-divider{height:1px;background:var(--edge);margin:0 28px}
+
+/* ANSWER */
+.card-answer-wrap{padding:0 28px 28px}
+.toggle-ans{
+  display:flex;align-items:center;gap:10px;width:100%;
+  background:none;border:1px solid var(--edge);color:var(--dim);
+  border-radius:10px;padding:12px 16px;font-size:.82rem;font-weight:600;
+  cursor:pointer;font-family:'Outfit',sans-serif;margin-top:16px;
+  transition:all .2s;text-align:left;
+}
+.toggle-ans:hover{border-color:rgba(255,255,255,.2);color:#fff}
+.toggle-ans .arr{margin-left:auto;transition:transform .2s;font-size:1rem}
+.toggle-ans.open .arr{transform:rotate(180deg)}
+.answer-box{
+  display:none;margin-top:12px;
+  background:rgba(67,217,139,.05);
+  border:1px solid rgba(67,217,139,.15);
+  border-radius:12px;padding:16px;
+  font-size:.88rem;line-height:1.8;color:rgba(255,255,255,.75);
+}
+.answer-box.show{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.answer-box b{color:#fff}.answer-box i{color:var(--r3)}
+
+/* CARD BOTTOM */
+.card-bottom{
+  padding:16px 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(255,255,255,.02);border-top:1px solid var(--edge);
+  flex-wrap:wrap;gap:10px;
+}
+.diff-stars{font-size:.85rem;letter-spacing:2px}
+.puan-tag{
+  font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  border-radius:50px;padding:4px 12px;
+}
+
+/* SCORE PANEL */
+.score-panel{
+  background:var(--card);border:1px solid var(--edge);border-radius:var(--rad);
+  padding:22px;margin-top:28px;
+}
+.sp-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.sp-title{font-family:'Unbounded',sans-serif;font-size:.85rem;font-weight:700;letter-spacing:1px}
+.sp-btns{display:flex;gap:8px}
+.sbtn{background:rgba(255,255,255,.05);border:1px solid var(--edge);color:var(--dim);border-radius:8px;padding:6px 12px;font-size:.75rem;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.sbtn:hover{background:rgba(255,255,255,.1);color:#fff}
+.pinput{display:flex;gap:8px;margin-bottom:14px}
+.pinput input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--edge);color:#fff;border-radius:9px;padding:9px 14px;font-size:.87rem;font-family:'Outfit',sans-serif;outline:none;transition:border-color .2s}
+.pinput input:focus{border-color:var(--r2)}.pinput input::placeholder{color:var(--dim)}
+.btn-add{background:var(--r2);color:#fff;border:none;border-radius:9px;padding:9px 18px;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.87rem;white-space:nowrap;transition:transform .15s}
+.btn-add:hover{transform:scale(1.04)}
+.plist{display:flex;flex-wrap:wrap;gap:9px}
+.pcard{background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:11px;padding:9px 13px;display:flex;align-items:center;gap:9px;position:relative;cursor:pointer;transition:all .2s;min-width:130px}
+.pcard.active{border-color:var(--r2);background:rgba(199,125,255,.08)}
+.prank{font-size:.9rem}
+.pname{font-size:.85rem;font-weight:600;flex:1}
+.pscore{font-family:'Unbounded',sans-serif;font-size:1.05rem;font-weight:700;color:var(--r3)}
+.pdel{position:absolute;top:-7px;right:-7px;background:var(--r1);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:9px;cursor:pointer;display:none;align-items:center;justify-content:center;font-weight:700;line-height:1}
+.pcard:hover .pdel{display:flex}
+.sp-pts{display:flex;gap:5px;margin-top:7px}
+.spt{background:rgba(255,255,255,.05);border:1px solid var(--edge);color:var(--dim);border-radius:5px;padding:3px 8px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .15s}
+.spt:hover{transform:scale(1.1)}
+.spt.p1{color:var(--r5);border-color:rgba(67,217,139,.3)}
+.spt.p2{color:var(--r4);border-color:rgba(248,150,30,.3)}
+.spt.p3{color:var(--r1);border-color:rgba(255,77,109,.3)}
+.spt.pm{color:var(--r2);border-color:rgba(199,125,255,.3)}
+
+/* HISTORY */
+.history{margin-top:28px}
+.history-title{font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:700;letter-spacing:1px;color:var(--dim);text-transform:uppercase;margin-bottom:12px}
+.history-list{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow-y:auto;padding-right:4px}
+.history-list::-webkit-scrollbar{width:4px}.history-list::-webkit-scrollbar-track{background:transparent}.history-list::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+.hitem{background:rgba(255,255,255,.03);border:1px solid var(--edge);border-radius:9px;padding:9px 13px;display:flex;align-items:center;gap:10px;font-size:.8rem;cursor:pointer;transition:all .2s}
+.hitem:hover{background:rgba(255,255,255,.06)}
+.hnum{font-family:'Unbounded',sans-serif;font-size:.65rem;font-weight:700;opacity:.4;min-width:20px}
+.hq{flex:1;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd{font-size:.75rem}
+
+/* CONFETTI */
+.cw{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.cp{position:absolute;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-40px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(900deg);opacity:0}}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(120px);background:rgba(20,24,40,.95);backdrop-filter:blur(12px);border:1px solid var(--edge);border-radius:50px;padding:11px 24px;font-size:.87rem;font-weight:600;z-index:9999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;max-width:88vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* EMPTY MSG */
+.empty{text-align:center;color:var(--dim);font-size:.87rem;padding:20px;display:none}
+.empty.show{display:block}
+
+@media(max-width:500px){
+  header{padding:36px 0 28px}
+  .btn-draw{width:160px;height:160px}
+  .btn-icon{font-size:2.2rem}
+  .card-top,.card-answer-wrap,.card-bottom{padding-left:20px;padding-right:20px}
+  .card-timer{padding-left:20px;padding-right:20px}
+  .card-divider{margin:0 20px}
+}
+</style>
+</head>
+<body>
+<div class="mesh"></div>
+<div class="noise"></div>
+<div class="cw" id="cw"></div>
+<div class="toast" id="toast"></div>
+
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="logo"><span class="logo-dot"></span>Diltigo · ADİS Kongresi 2025</div>
+  <h1>Sürpriz<br>Kart Çek!</h1>
+  <p class="sub">Butona bas, rastgele soru veya görev gelsin. Bil, tamamla, ödülü kazan!</p>
+  <div class="counter-row">
+    <div class="ctr"><div class="ctr-n c1" id="cntAll">0</div><div class="ctr-l">Toplam</div></div>
+    <div class="ctr"><div class="ctr-n c5" id="cntE">0</div><div class="ctr-l">⭐ Kolay</div></div>
+    <div class="ctr"><div class="ctr-n c4" id="cntM">0</div><div class="ctr-l">⭐⭐ Orta</div></div>
+    <div class="ctr"><div class="ctr-n c1" id="cntH">0</div><div class="ctr-l">⭐⭐⭐ Zor</div></div>
+    <div class="ctr"><div class="ctr-n c2" id="cntT">0</div><div class="ctr-l">🎭 Görev</div></div>
+  </div>
+</header>
+
+<!-- FILTER -->
+<div class="filter">
+  <button class="fbtn on" data-d="all" onclick="setFilter('all',this)">🎲 Hepsi</button>
+  <button class="fbtn" data-d="⭐" onclick="setFilter('⭐',this)">🟢 Kolay</button>
+  <button class="fbtn" data-d="⭐⭐" onclick="setFilter('⭐⭐',this)">🟡 Orta</button>
+  <button class="fbtn" data-d="⭐⭐⭐" onclick="setFilter('⭐⭐⭐',this)">🔴 Zor</button>
+  <button class="fbtn" data-d="gorev" onclick="setFilter('gorev',this)">🎭 Görev</button>
+</div>
+
+<!-- DRAW BUTTON -->
+<div class="draw-area">
+  <button class="btn-draw" id="drawBtn" onclick="draw()">
+    <div class="btn-inner">
+      <span class="btn-icon">🎴</span>
+      <span class="btn-label">Çek!</span>
+    </div>
+  </button>
+  <div class="btn-hint" id="btnHint">Kartı çevirmek için butona bas</div>
+  <div class="empty" id="emptyMsg">Bu filtrede kart kalmadı! Tüm kartlar çekildi 🎉</div>
+</div>
+
+<!-- CARD DISPLAY -->
+<div class="card-wrap" id="cardWrap">
+  <div class="card" id="card">
+    <div class="card-glow" id="cardGlow"></div>
+    <div class="card-top">
+      <div class="card-badge" id="cardBadge"><span class="bdot" id="cardBdot"></span><span id="cardBadgeTxt"></span></div>
+      <div class="card-num" id="cardNum"></div>
+      <div class="card-category" id="cardCat"></div>
+      <div class="card-question" id="cardQ"></div>
+      <div class="card-hint" id="cardHint"></div>
+    </div>
+    <div class="card-timer" id="cardTimerRow" style="display:none">
+      <button class="tbtn" id="timerBtn" onclick="startTimer()">⏱ Süreyi Başlat</button>
+      <div class="tdisp" id="timerDisp"></div>
+    </div>
+    <div class="card-divider" id="cardDividerAns" style="display:none"></div>
+    <div class="card-answer-wrap" id="cardAnsWrap" style="display:none">
+      <button class="toggle-ans" id="toggleAnsBtn" onclick="toggleAns()">
+        <span>🔍 Cevabı Göster (sadece görevli açar)</span>
+        <span class="arr">▾</span>
+      </button>
+      <div class="answer-box" id="answerBox"></div>
+    </div>
+    <div class="card-bottom">
+      <div class="diff-stars" id="cardStars"></div>
+      <div class="puan-tag" id="puanTag"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="history" id="historyWrap" style="display:none">
+  <div class="history-title">📋 Son Çekilen Kartlar</div>
+  <div class="history-list" id="histList"></div>
+</div>
+
+<!-- SCORE PANEL -->
+<div class="score-panel" style="margin-top:36px">
+  <div class="sp-top">
+    <div class="sp-title">🏆 PUAN TABLOSU</div>
+    <div class="sp-btns">
+      <button class="sbtn" onclick="resetAll()">🔄 Sıfırla</button>
+    </div>
+  </div>
+  <div class="pinput">
+    <input type="text" id="pni" placeholder="Katılımcı adını yaz…" maxlength="22" onkeydown="if(event.key==='Enter')addP()">
+    <button class="btn-add" onclick="addP()">+ Ekle</button>
+  </div>
+  <div class="plist" id="plist"><span style="color:var(--dim);font-size:.83rem">Katılımcı eklenmedi.</span></div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+/* ══════════════════════════════════════════
+   KART HAVUZU — 50 Soru + 20 Görev = 70 kart
+══════════════════════════════════════════ */
+const POOL = [
+
+/* ─── KOLAY SORULAR (⭐) ─── */
+{id:1,type:'soru',diff:'⭐',cat:'ADİS Temelleri',emoji:'💬',color:'#43d98b',
+ q:'ADİS ne anlama gelir?',
+ hint:'Kısaltmanın tam açılımını ve genel amacını söyle.',
+ ans:'<b>Alternatif ve Destekleyici İletişim Sistemleri.</b> Sözel iletişimde güçlük yaşayan bireylerin iletişimini desteklemek veya yerine geçmek amacıyla kullanılan tüm yöntem, araç ve stratejilerin bütünüdür.'},
+
+{id:2,type:'soru',diff:'⭐',cat:'Teknoloji',emoji:'📱',color:'#48cae4',
+ q:'Yüksek teknolojili bir ADİS aracına örnek ver.',
+ hint:'Tablet, yazılım ya da özel cihaz aklına gelebilir.',
+ ans:'<b>Örnekler:</b> Diltigo uygulaması, SGD (Speech Generating Device / Konuşma Üreten Cihaz), Proloquo2Go, göz izleme sistemleri, TouchChat, Grid 3.'},
+
+{id:3,type:'soru',diff:'⭐',cat:'Teknoloji',emoji:'📋',color:'#48cae4',
+ q:'Düşük teknolojili bir ADİS aracına örnek ver.',
+ hint:'Kağıt, karton veya lamine materyaller düşün.',
+ ans:'<b>Örnekler:</b> Sembol panoları, iletişim kitapları, PECS kartları (baskılı), evet/hayır kartları, göz bakışı panoları, iletişim kaskları.'},
+
+{id:4,type:'soru',diff:'⭐',cat:'Hedef Kitle',emoji:'🧒',color:'#43d98b',
+ q:'Diltigo hangi bireyler için tasarlanmıştır?',
+ hint:'Tanılar ve kullanıcı grubunu söyle.',
+ ans:'Sözel iletişimi sınırlı ya da olmayan bireyler için: <b>Otizm Spektrum Bozukluğu (OSB), serebral palsi, down sendromu, afazi, çocukluk çağı konuşma apraksisi</b> ve diğer iletişim bozukluklarına sahip bireyler. Dil ve konuşma terapistleri sistemi özelleştirebilir.'},
+
+{id:5,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'🔤',color:'#f8961e',
+ q:'"Artikülasyon" ne demektir?',
+ hint:'Hangi organlar rol oynar?',
+ ans:'<b>Artikülasyon:</b> Konuşma seslerinin (fonemlerin) ağız, dil, dudak, dişler ve damak gibi organlar kullanılarak fiziksel olarak üretilmesi sürecidir. Bozukluğunda birey belirli sesleri hatalı üretir (ikame, atlama, ekleme, distorsiyon).'},
+
+{id:6,type:'soru',diff:'⭐',cat:'Meslek',emoji:'👩‍⚕️',color:'#43d98b',
+ q:'Dil ve Konuşma Terapisti (DKT) ne iş yapar?',
+ hint:'Bir cümleyle meslek tanımını yap.',
+ ans:'<b>DKT:</b> Dil, konuşma, ses, akıcılık, yutma ve iletişim bozukluklarını değerlendiren, tanılayan ve tedavi eden lisanslı sağlık profesyonelidir. Çocuktan yetişkine, erken müdahaleden rehabilitasyona geniş bir alanda çalışır.'},
+
+{id:7,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'🧠',color:'#f8961e',
+ q:'"Afazi" nedir?',
+ hint:'Neden kaynaklanır?',
+ ans:'<b>Afazi:</b> Beyin hasarı sonucunda (en sık inme/stroke) dili anlama ve/veya ifade etme yetisinin bozulmasıdır. Konuşma, okuma, yazma ve dinlemeyi etkileyebilir; şiddeti beyin hasarının yerine ve büyüklüğüne göre değişir.'},
+
+{id:8,type:'soru',diff:'⭐',cat:'ADİS',emoji:'🖼️',color:'#43d98b',
+ q:'PECS nedir ve ne anlama gelir?',
+ hint:'Açılımını ve temel işlevini söyle.',
+ ans:'<b>Picture Exchange Communication System (Resim Değişim İletişim Sistemi).</b> Birey iletişim ortağına resim kartı vererek isteklerini, düşüncelerini ve yorumlarını iletir. Davranışçı temelli, yapılandırılmış bir ADİS yaklaşımıdır; 6 aşamada uygulanır.'},
+
+{id:9,type:'soru',diff:'⭐',cat:'ADİS Kategorileri',emoji:'🌐',color:'#43d98b',
+ q:'"Yardımcı (aided)" ve "yardımcı olmayan (unaided)" ADİS arasındaki fark nedir?',
+ hint:'Araç gerekip gerekmediğine odaklan.',
+ ans:'<b>Aided (Yardımcı):</b> Vücudun dışında bir araç gerektirir — tablet, sembol panosu, Diltigo, SGD.<br><b>Unaided (Yardımcı Olmayan):</b> Yalnızca vücutla gerçekleştirilir — işaret dili, el hareketleri, beden dili, göz bakışı iletişimi.'},
+
+{id:10,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'🔊',color:'#f8961e',
+ q:'"Dil bozukluğu" ile "konuşma bozukluğu" arasındaki fark nedir?',
+ hint:'Birine anlama/kullanma, diğerine üretim açısından bak.',
+ ans:'<b>Dil bozukluğu:</b> Dili anlamak veya kullanmak (kelime bilgisi, gramer, anlam) ile ilgili güçlüklerdir.<br><b>Konuşma bozukluğu:</b> Seslerin motor olarak üretilmesiyle ilgili güçlüklerdir (artikülasyon, ses, akıcılık). Bir arada da görülebilirler.'},
+
+{id:11,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'📣',color:'#f8961e',
+ q:'"Fonoloji" ne demektir?',
+ hint:'Sesbilim diyebiliriz.',
+ ans:'<b>Fonoloji:</b> Bir dildeki seslerin (fonemlerin) nasıl düzenlendiğini, kurallarını ve sözcük içinde nasıl işlev gördüğünü inceleyen dilbilim dalıdır. Fonolojik bozuklukta birey sesleri doğru üretebilir ancak ses örüntülerini sistemli olarak yanlış kullanır.'},
+
+{id:12,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'💡',color:'#f8961e',
+ q:'"Pragmatik" dil becerileri ne demektir?',
+ hint:'Sosyal iletişim boyutu.',
+ ans:'<b>Pragmatik:</b> Dili sosyal bağlamda uygun biçimde kullanma becerisidir; sıra alma, göz teması, bağlama uygun konuşma, jest/mimik kullanımı ve karşılıklılık gibi becerileri kapsar. OSB\'de sıkça etkilenir.'},
+
+{id:13,type:'soru',diff:'⭐',cat:'ADİS',emoji:'🔑',color:'#43d98b',
+ q:'ADİS sadece çocuklara mı uygulanır?',
+ hint:'Yaş grubunu düşün.',
+ ans:'<b>Hayır.</b> ADİS her yaştan bireye uygulanabilir: inme sonrası afazi yaşayan yetişkinler, ALS/MND tanılı bireyler, serebral palsili yetişkinler ve ilerleyici nörolojik hastalıkları olanlar da ADİS kullanıcısıdır.'},
+
+{id:14,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'🎵',color:'#f8961e',
+ q:'"Prozodi" ne demektir?',
+ hint:'Konuşmanın müzikal boyutu diyebiliriz.',
+ ans:'<b>Prozodi:</b> Konuşmanın ritim, vurgu, melodi ve hız özelliklerinin bütünüdür. Anlam, duygu ve niyet iletiminde kritik rol oynar. ÇKKA ve OSB\'de prozodi sıklıkla bozulur.'},
+
+{id:15,type:'soru',diff:'⭐',cat:'Terminoloji',emoji:'🗺️',color:'#f8961e',
+ q:'"Semantik" ne demektir?',
+ hint:'Anlam boyutu.',
+ ans:'<b>Semantik:</b> Dilde anlam bilimidir; kelimelerin, cümlelerin ve söylemlerin anlamını, sözcük dağarcığı gelişimini ve kavram ilişkilerini inceler.'},
+
+/* ─── ORTA SORULAR (⭐⭐) ─── */
+{id:16,type:'soru',diff:'⭐⭐',cat:'Klinik Bilgi',emoji:'🔬',color:'#f8961e',
+ q:'ADİS kullanımı sözel konuşmayı "tembelleştirir" mi?',
+ hint:'Araştırmalara dayalı yanıt ver.',
+ ans:'<b>HAYIR — bu bir mittir.</b> Romski & Sevcik (2005) ve pek çok meta-analiz, ADİS kullanımının sözel konuşmayı engellemediğini, aksine <i>artırabileceğini</i> göstermektedir. ADİS iletişim baskısını azaltır; bu rahatlama sözel denemeleri teşvik eder.'},
+
+{id:17,type:'soru',diff:'⭐⭐',cat:'Ayırıcı Tanı',emoji:'🔍',color:'#ff4d6d',
+ q:'ÇKKA ile Tutarsız Fonolojik Bozukluk arasındaki temel fark nedir?',
+ hint:'Motor planlama ve tutarsızlık tipine odaklan.',
+ ans:'<b>ÇKKA (Çocukluk Çağı Konuşma Apraksisi):</b> Motor planlama bozukluğu; aynı sözcük tekrarında tutarsız hatalar, prozodi bozukluğu, "ara sesler" belirgindir.<br><b>Tutarsız Fonolojik Bozukluk:</b> Fonetik sistem tutarsızlığı; motor planlama açıkça bozuk değildir. <i>Temel kriter: ÇKKA\'da prosodik bozukluk + motor planlama güçlüğü ön plandadır.</i>'},
+
+{id:18,type:'soru',diff:'⭐⭐',cat:'Uygulama',emoji:'⚙️',color:'#48cae4',
+ q:'Diltigo\'da görsel karmaşayı azaltmak için önerebileceğin 3 farklı ayar nedir?',
+ hint:'OSB\'li bir kullanıcı için düşün.',
+ ans:'<b>1.</b> Grid boyutunu küçülterek ekrandaki sembol/buton sayısını azaltmak.<br><b>2.</b> Yüksek kontrastlı, sade arka plan rengi seçmek; animasyon ve hareketli unsurları kapatmak.<br><b>3.</b> Kategorileri az renk ve sade ikonlarla özelleştirmek; gereksiz dekoratif unsurları kaldırmak.'},
+
+{id:19,type:'soru',diff:'⭐⭐',cat:'Değerlendirme',emoji:'📊',color:'#48cae4',
+ q:'ADİS uygunluğunu değerlendirirken hangi 3 temel faktöre bakılır?',
+ hint:'Bireyin kendisi, motor yetkinlikler ve çevre.',
+ ans:'<b>1. İletişim profili:</b> Mevcut iletişim yetkinlikleri ve sözel konuşma düzeyi.<br><b>2. Motor ve bilişsel kapasite:</b> Cihazı kullanabilme — dokunma, göz izleme, tarama.<br><b>3. Çevresel faktörler:</b> Aile/bakıcı desteği, eğitim ortamı, iletişim ortaklarının eğitimi.'},
+
+{id:20,type:'soru',diff:'⭐⭐',cat:'OSB',emoji:'🧩',color:'#c77dff',
+ q:'Otizm spektrum bozukluğunda görülen iletişim güçlüklerinden 4 belirtiyi say.',
+ hint:'Erken belirtiler dahil düşün.',
+ ans:'Gecikmeli ya da olmayan sözel konuşma, sınırlı göz teması, ortak dikkat güçlüğü, ekolali (tekrarlayan konuşma), pragmatik dil güçlüğü (sosyal iletişim bozukluğu), sınırlı jest kullanımı.'},
+
+{id:21,type:'soru',diff:'⭐⭐',cat:'Ses',emoji:'🎤',color:'#ff4d6d',
+ q:'Disfoni nedir ve hangi meslek gruplarında daha sık görülür?',
+ hint:'En az 2 meslek grubu say.',
+ ans:'<b>Disfoni:</b> Ses kalitesinin bozulmasıdır; ses kısıklığı, boğukluk, hava kaçıran ses gibi belirtilerle kendini gösterir.<br>Öğretmenler, şarkıcılar, avukatlar, çağrı merkezi çalışanları ve aktörler daha fazla risk altındadır.'},
+
+{id:22,type:'soru',diff:'⭐⭐',cat:'Akıcılık',emoji:'🔄',color:'#ff4d6d',
+ q:'Kekemelik (stuttering) ile cluttering arasındaki fark nedir?',
+ hint:'Farkındalık ve belirtiler açısından karşılaştır.',
+ ans:'<b>Kekemelik:</b> Ses/hece tekrarı, uzatma, sessiz blok; konuşmacı genellikle farkındadır, kaygı eşlik edebilir.<br><b>Cluttering:</b> Aşırı hızlı ve/veya düzensiz konuşma temposu; bozulmuş akıcılık ve anlaşılırlık; konuşmacı çoğunlukla farkında değildir.'},
+
+{id:23,type:'soru',diff:'⭐⭐',cat:'Yutma',emoji:'🧪',color:'#ff4d6d',
+ q:'Disfaji nedir ve DKT\'nin bu alandaki rolü nedir?',
+ hint:'Yutma güçlüğü ve rehabilitasyon.',
+ ans:'<b>Disfaji:</b> Yutma güçlüğüdür; oral, faringeal ya da özofageal fazda ortaya çıkabilir.<br>DKT yutma değerlendirmesi yapar (klinik + instrumental), diyet modifikasyonu önerir ve yutma egzersizleri (Mendelsohn manevrası, Masako, Shaker vb.) uygular; aspirasyon riskini yönetir.'},
+
+{id:24,type:'soru',diff:'⭐⭐',cat:'ADİS',emoji:'🎯',color:'#43d98b',
+ q:'"Ortak temel kelime" (core vocabulary) kavramı ne anlama gelir? Neden önemlidir?',
+ hint:'Yüksek frekanslı kelimeler.',
+ ans:'Günlük iletişimin yaklaşık %80\'ini oluşturan ~200-400 yüksek frekanslı kelimedir (ben, git, yap, daha, lütfen, istiyorum vb.). ADİS sistemlerinde önce bu kelimeler öğretilir çünkü çok yönlü, işlevsel ve sık kullanımlıdır.'},
+
+{id:25,type:'soru',diff:'⭐⭐',cat:'Çok Dilli',emoji:'🌍',color:'#48cae4',
+ q:'Çok dilli bir çocukta dil değerlendirmesi yaparken en önemli dikkat edilmesi gereken nokta nedir?',
+ hint:'Hatalı tanıyı önlemek için.',
+ ans:'İki dilli çocuklarda dil karışımı (code-switching) normal bir gelişimsel süreçtir ve bozukluk göstergesi değildir. Değerlendirme <b>her iki dilde ayrı ayrı</b> yapılmalı; yalnızca ikinci dildeki performansa dayanarak tanı konmamalıdır.'},
+
+{id:26,type:'soru',diff:'⭐⭐',cat:'Müdahale',emoji:'🏗️',color:'#43d98b',
+ q:'ADİS\'te "partner eğitimi" neden bu kadar önemlidir?',
+ hint:'Aile ve öğretmenlerin rolü.',
+ ans:'ADİS kullanıcısının iletişim potansiyeli büyük ölçüde ortaklarının yetkinliğine bağlıdır. Partner eğitimi olmadan sistem başarısız kalır. Eğitimde: bekleme süresi, aided language stimulation (model olma) ve soruları azaltarak yorum yapma stratejileri öğretilir.'},
+
+{id:27,type:'soru',diff:'⭐⭐',cat:'Terminoloji',emoji:'🔬',color:'#f8961e',
+ q:'"Fonolojik farkındalık" ne demektir ve okuma bozukluğuyla nasıl ilişkilidir?',
+ hint:'Sesler ve harfler arasındaki köprü.',
+ ans:'<b>Fonolojik farkındalık:</b> Konuşmanın ses birimlerine (fonem, hece, kelime) dikkat edebilme ve bunları manipüle edebilme becerisidir.<br>Okuma bozukluğu (disleksi) olan çocukların büyük çoğunluğunda fonolojik farkındalık zayıflığı bulunur; bu nedenle DKT müdahalelerinin kritik bileşenidir.'},
+
+{id:28,type:'soru',diff:'⭐⭐',cat:'OSB',emoji:'🌱',color:'#c77dff',
+ q:'Ortak dikkat (joint attention) nedir ve neden erken iletişim için kritiktir?',
+ hint:'Bebek gelişimini düşün.',
+ ans:'<b>Ortak dikkat:</b> İki bireyin aynı nesneye ya da olaya birlikte ilgi göstermesidir (göz teması + işaret + nesne üçgeni).<br>Dil öğreniminin temel taşıdır; OSB\'de sıkça eksik olan bu beceri erken müdahale hedeflerinin başında gelir.'},
+
+{id:29,type:'soru',diff:'⭐⭐',cat:'Terminoloji',emoji:'📐',color:'#f8961e',
+ q:'"Morfem" nedir? Serbest ve bağlı morfem arasındaki fark nedir?',
+ hint:'Dildeki en küçük anlamlı birim.',
+ ans:'<b>Morfem:</b> Dildeki en küçük anlamlı birimdir.<br><b>Serbest morfem:</b> Tek başına anlam taşır (ev, git, büyük).<br><b>Bağlı morfem:</b> Tek başına anlam taşımaz, bir kök sözcüğe eklenir (-ler, -de, -miş, -ebil).'},
+
+{id:30,type:'soru',diff:'⭐⭐',cat:'Müdahale',emoji:'🎮',color:'#43d98b',
+ q:'Ekolali nedir? İşlevsel ve işlevsiz ekolali arasındaki fark nedir?',
+ hint:'OSB\'de sık karşılaşılır.',
+ ans:'<b>Ekolali:</b> Duyulan sözcük ya da cümlelerin tekrarlanmasıdır.<br><b>İşlevsel ekolali:</b> Birey tekrarladığı ifadeyi iletişim amacıyla kullanır (onay, talep, yorum).<br><b>İşlevsiz ekolali:</b> İletişimsel amacı belirsiz, bağlamla ilgisiz tekrarlardır. ADİS, ekolalik bireylerin fonksiyonel iletişim kazanmasında destek araçtır.'},
+
+/* ─── ZOR SORULAR (⭐⭐⭐) ─── */
+{id:31,type:'soru',diff:'⭐⭐⭐',cat:'ADİS Teorisi',emoji:'🏛️',color:'#ff4d6d',
+ q:'Light (1989)\'ın "İletişim Yetkinliği" modelindeki 4 bileşen nedir?',
+ hint:'Her birini tanımla.',
+ ans:'<b>1. Dilsel yetkinlik:</b> Sembol sistemini anlamak ve kullanmak.<br><b>2. Operasyonel yetkinlik:</b> ADİS cihazını teknik olarak etkin kullanmak.<br><b>3. Sosyal yetkinlik:</b> Sosyal etkileşim kurallarına (sıra alma, başlatma, sürdürme) uymak.<br><b>4. Stratejik yetkinlik:</b> İletişim engellerini aşmak için telafi stratejileri geliştirmek.'},
+
+{id:32,type:'soru',diff:'⭐⭐⭐',cat:'Nöroloji',emoji:'🧬',color:'#ff4d6d',
+ q:'Broca ve Wernicke afazisi arasındaki klinik farklılıklar nelerdir?',
+ hint:'Akıcılık, anlama ve tekrarlama boyutlarında karşılaştır.',
+ ans:'<b>Broca (ekspresif):</b> Akıcı olmayan konuşma; anlama görece korunmuş; tekrarlama bozulmuş; agramatizm (dilbilgisel eksiklik) belirgin; birey farkındadır ve kaygılanabilir.<br><b>Wernicke (reseptif):</b> Akıcı ama anlamsız konuşma (jargon); anlama ciddi bozulmuş; parafaziler belirgin; birey çoğunlukla farkında değildir.'},
+
+{id:33,type:'soru',diff:'⭐⭐⭐',cat:'Değerlendirme',emoji:'📐',color:'#ff4d6d',
+ q:'"Norm referanslı" ve "kriter referanslı" testlerin farkı nedir? Hangisi ne zaman kullanılır?',
+ hint:'Amaç ve bağlamı düşün.',
+ ans:'<b>Norm referanslı:</b> Bireyi aynı yaş grubundaki akranlarıyla karşılaştırır; tanı ve hak edişlik kararları için kullanılır. Kültürel önyargı riski taşır.<br><b>Kriter referanslı:</b> Bireyin belirli bir beceri hedefine ulaşıp ulaşmadığını ölçer; tedavi planlaması ve ilerleme takibi için idealdir.'},
+
+{id:34,type:'soru',diff:'⭐⭐⭐',cat:'Nörogelişimsel',emoji:'🧠',color:'#ff4d6d',
+ q:'DSM-5\'e göre OSB tanısı için gereken iki ana kriter alanı ve bunların alt bileşenleri nelerdir?',
+ hint:'A ve B kriterleri.',
+ ans:'<b>A. Sosyal iletişim ve etkileşimde kalıcı güçlükler:</b> Sosyal-duygusal karşılıklılık; sözel olmayan iletişim davranışları; ilişki kurma ve sürdürme.<br><b>B. Sınırlı, tekrarlayan davranış, ilgi ve aktiviteler:</b> Stereotipik hareketler; değişmeye karşı direnç; kısıtlı ilgi alanları; duyusal aşırı/az duyarlılık.'},
+
+{id:35,type:'soru',diff:'⭐⭐⭐',cat:'Erken Müdahale',emoji:'🌱',color:'#ff4d6d',
+ q:'Erken müdahalenin (0-3 yaş) dil gelişimine katkısını nörobiyolojik açıdan açıkla.',
+ hint:'"Kritik dönem" ve "nöroplastisite" kavramlarını mutlaka kullan.',
+ ans:'0-3 yaş döneminde beyin nöroplastisitesi en yüksek düzeydedir; sinaptik bağlantılar hızla şekillenir. Bu <i>kritik/hassas dönemde</i> yapılan müdahale dil devrelerini daha etkin organize eder. Uyarım eksikliği kalıcı nöronal reorganizasyona yol açabilir. ADİS dahil tüm müdahaleler bu pencerede başlandığında daha büyük kazanım sağlar.'},
+
+{id:36,type:'soru',diff:'⭐⭐⭐',cat:'Müdahale',emoji:'🎯',color:'#ff4d6d',
+ q:'NDBI (Naturalistic Developmental Behavioral Interventions) nedir? ADİS ile nasıl entegre edilir?',
+ hint:'En az 1 NDBI örneği ver.',
+ ans:'<b>NDBI:</b> Doğal ortamlarda çocuğun motivasyonu ve oyunu temel alarak gelişimi destekleyen kanıta dayalı müdahalelerdir. <i>Örnekler: JASPER, PRT (Pivotal Response Treatment), ESDM.</i><br>ADİS entegrasyonu: Sistem çocuğun doğal oyun ve rutin aktivitelerine yerleştirilir; işlevsel iletişim fırsatları artırılır.'},
+
+{id:37,type:'soru',diff:'⭐⭐⭐',cat:'Yutma',emoji:'💊',color:'#ff4d6d',
+ q:'VFSS ile FEES arasındaki temel klinik farklar nelerdir?',
+ hint:'Görüntüleme yöntemi, avantaj ve kısıtlılıklar.',
+ ans:'<b>VFSS (Videofloroskopik Yutma Çalışması):</b> Floroskopi + baryum; oral, faringeal ve özofageal fazların tamamını görüntüler; radyasyon maruziyeti var; mutlaka radyoloji ünitesinde yapılır.<br><b>FEES (Fiberoptik Endoskopik Değerlendirme):</b> Nazofaringeal endoskop; bedside uygulanabilir, taşınabilir; oral faz görülemez; aspirasyonu ve faringeal kalıntıları doğrudan izler.'},
+
+{id:38,type:'soru',diff:'⭐⭐⭐',cat:'EBP',emoji:'📈',color:'#ff4d6d',
+ q:'Kanıta dayalı uygulamanın (Evidence-Based Practice) 3 temel bileşeni nedir?',
+ hint:'Araştırma, klinisyen ve birey.',
+ ans:'<b>1. En iyi dış kanıt:</b> Güncel araştırma bulguları ve sistematik derlemeler.<br><b>2. Klinisyen uzmanlığı:</b> DKT\'nin deneyimi, gözlem ve klinik yargısı.<br><b>3. Birey ve aile değerleri:</b> Bireyin tercihleri, kültürel bağlamı ve yaşam hedefleri.<br><i>Bu üç bileşenin kesişiminde EBP kararı alınır.</i>'},
+
+{id:39,type:'soru',diff:'⭐⭐⭐',cat:'Disartri',emoji:'🧬',color:'#ff4d6d',
+ q:'Serebral palside görülen disartri türlerini sayarak her birinin temel özelliğini belirt.',
+ hint:'En az 3 tür bekleniyor.',
+ ans:'<b>Spastik:</b> Yüksek kas tonusu, sert ve gergin konuşma.<br><b>Diskinetik/Atetozik:</b> İstemsiz hareketler, değişken ses kalitesi ve tonu.<br><b>Ataksik:</b> Koordinasyon bozukluğu, "tarama" tipi konuşma, prosodik düzensizlik.<br><b>Mikst:</b> Birden fazla tipin bir arada görülmesi — en sık kombinasyon spastik+diskinetiktir.'},
+
+{id:40,type:'soru',diff:'⭐⭐⭐',cat:'Dil Edinimi',emoji:'🌿',color:'#ff4d6d',
+ q:'Chomsky\'nin "Evrensel Dilbilgisi" (Universal Grammar) teorisini kısaca açıkla ve DKT pratiğiyle ilişkilendir.',
+ hint:'Doğuştancılık ve LAD.',
+ ans:'<b>Chomsky:</b> İnsanlar dil öğrenmek için biyolojik olarak donanımlıdır (Language Acquisition Device - LAD); evrensel dilbilgisi kuralları doğuştandır.<br>DKT pratisyeni açısından: Bu teori erken müdahaleyi ve kritik dönemi destekler; aynı zamanda dil bozukluklarının nörobiyolojik temelini anlamamıza katkı sağlar. Çevre+biyoloji etkileşimi müdahale modellerini şekillendirir.'},
+
+{id:41,type:'soru',diff:'⭐⭐⭐',cat:'ADİS',emoji:'🤝',color:'#ff4d6d',
+ q:'"Aided Language Stimulation (AlgS)" nedir ve neden ADİS\'te merkezi bir stratejidir?',
+ hint:'Model olmanın önemi.',
+ ans:'<b>AlgS:</b> İletişim ortağının (DKT, aile, öğretmen), birey konuşurken veya dinlerken ADİS sistemindeki sembollere de eş zamanlı olarak işaret etmesi stratejisidir.<br>Kullanıcıya sembol-anlam eşleştirmesi için sürekli model oluşturur; pasif maruziyetten aktif kullanıma geçişi hızlandırır; özellikle yeni başlayan ADİS kullanıcılarında kritiktir.'},
+
+{id:42,type:'soru',diff:'⭐⭐⭐',cat:'Nöroloji',emoji:'🔬',color:'#ff4d6d',
+ q:'Çocukluk Çağı Konuşma Apraksisi (ÇKKA)\'nın 3 temel tanı özelliğini say.',
+ hint:'ASHA\'nın teknik raporu referans alınabilir.',
+ ans:'<b>1. Tutarsız sesletim hataları:</b> Aynı sözcük farklı denemelerinde farklı biçimlerde hatalı üretilir.<br><b>2. Geçişlerde güçlük:</b> Sesler arası ve hece arası akıcı geçişler bozulmuştur (koartikulasyon güçlüğü).<br><b>3. Prozodide bozukluk:</b> Uygunsuz sözcük/cümle vurgusu, monoton ya da düzensiz ritim.'},
+
+/* ─── GÖREVLER (⭐ performans) ─── */
+{id:51,type:'gorev',diff:'gorev',cat:'Sessiz Sinema',emoji:'🎭',color:'#c77dff',timer:30,
+ q:'Konuşmadan Anlat!',
+ hint:'Stant görevlisi sana bir DKT terimi söyleyecek. Hiç konuşmadan, yalnızca mimik ve el hareketlerinle anlat. Stant ekibi tahmin etsin!<br><br><span class="hl">Olası terimler: Artikülasyon · Afazi · Disfaji · Ekolali · Prozodi · ADİS · Disfoni</span>',
+ ans:null},
+
+{id:52,type:'gorev',diff:'gorev',cat:'Artikülasyon',emoji:'👄',color:'#c77dff',timer:30,
+ q:'Tekerlemeyi Şaşırmadan Oku!',
+ hint:'30 saniye içinde hatasız oku:<br><br><span class="hl">"Kartal kalkar dal sarkar, dal sarkar kartal kalkar."</span><br><br>3 kez ard arda okursan bonus ödül!',
+ ans:null},
+
+{id:53,type:'gorev',diff:'gorev',cat:'Marka Elçisi',emoji:'🚀',color:'#c77dff',timer:120,
+ q:'Komşu Stanta Sor!',
+ hint:'Yan stanttaki birine git, <span class="hl">"Diltigo\'yu duydunuz mu?"</span> diye sor ve geri gel. Bize ne cevap verdiklerini anlat!',
+ ans:null},
+
+{id:54,type:'gorev',diff:'gorev',cat:'IPA',emoji:'✍️',color:'#c77dff',timer:60,
+ q:'IPA ile Yaz!',
+ hint:'Aşağıdaki cümleyi Uluslararası Fonetik Alfabe (IPA) kurallarına göre kağıda yaz:<br><br><span class="hl">"Dün, bugün ve yarın her gün Diltigo."</span>',
+ ans:null},
+
+{id:55,type:'gorev',diff:'gorev',cat:'Mini Savunma',emoji:'🎤',color:'#c77dff',timer:30,
+ q:'"ADİS Konuşmayı Engeller" Efsanesini Çür!',
+ hint:'30 saniyede bu mite karşı en güçlü, kanıta dayalı savunmanı yap. Stant ekibi seni 1-5 arası puanlayacak!',
+ ans:null},
+
+{id:56,type:'gorev',diff:'gorev',cat:'Beyin Fırtınası',emoji:'🧠',color:'#c77dff',timer:30,
+ q:'30 Saniyede 7 DKT Terimi Say!',
+ hint:'Dil ve konuşma terapisi alanına ait 7 farklı terimi 30 saniye içinde say. Tekrar yok! Her doğru kelime puan.',
+ ans:null},
+
+{id:57,type:'gorev',diff:'gorev',cat:'Prozodi',emoji:'🎶',color:'#c77dff',timer:40,
+ q:'Aynı Cümleyi 3 Farklı Duyguyla Söyle!',
+ hint:'Cümle: <span class="hl">"Bugün kongreye geldim."</span><br><br>Önce <b>kızgın</b>, sonra <b>çok mutlu</b>, sonra <b>üzgün</b> olarak söyle. Prozodinin nasıl değiştiğini hissettir!',
+ ans:null},
+
+{id:58,type:'gorev',diff:'gorev',cat:'Hızlı Tanım',emoji:'🔤',color:'#c77dff',timer:30,
+ q:'Stant Görevlisi Söyler, Sen Tanımlarsın!',
+ hint:'Görevli sana bir DKT terimi söyleyecek. 30 saniye içinde tanımını ver.<br><br><span class="hl">Olası terimler: Prozodi · Fonem · Morfem · Pragmatik · Semantik · Disfaji · Ekolali · Afazi</span>',
+ ans:null},
+
+{id:59,type:'gorev',diff:'gorev',cat:'Zihin Haritası',emoji:'🗺️',color:'#c77dff',timer:60,
+ q:'ADİS için Zihin Haritası Çiz!',
+ hint:'Kağıda <b>ADİS</b> kavramını merkeze al ve 60 saniyede bağlantılı kavramları dal dal çiz. Ne kadar çok dal, o kadar iyi!',
+ ans:null},
+
+{id:60,type:'gorev',diff:'gorev',cat:'Sembol Tasarımı',emoji:'🎨',color:'#c77dff',timer:60,
+ q:'Diltigo için Sembol Tasarla!',
+ hint:'Kağıda <span class="hl">"yardım istiyorum"</span> kavramını temsil eden sade ve evrensel bir ikon çiz. Herhangi bir kültüre uygun olmalı!',
+ ans:null},
+
+{id:61,type:'gorev',diff:'gorev',cat:'Rol Oyunu',emoji:'🎭',color:'#c77dff',timer:120,
+ q:'DKT — Aile Görüşmesi!',
+ hint:'Stant görevlisi <b>endişeli ebeveyn</b> rolünü oynar: "ADİS kullanırsak çocuğum hiç konuşmayacak mı?" Sen DKT olarak bu korkuyu 2 dakikada empatik ve kanıta dayalı şekilde gider.',
+ ans:null},
+
+{id:62,type:'gorev',diff:'gorev',cat:'Vaka Analizi',emoji:'🔍',color:'#c77dff',timer:120,
+ q:'Mini Vaka: ADİS Sistemi Öner!',
+ hint:'Vaka: <span class="hl">6 yaşında, OSB tanılı, sözel konuşması yok, iyi motor becerileri var, tablet kullanabiliyor, aile desteği yüksek.</span><br><br>2 dakikada uygun ADİS sistemi öner ve gerekçelen.',
+ ans:null},
+
+{id:63,type:'gorev',diff:'gorev',cat:'Kısa Sunum',emoji:'📢',color:'#c77dff',timer:120,
+ q:'Diltigo\'yu 2 Dakikada Tanıt!',
+ hint:'Hiç Diltigo duymamış birine uygulamayı anlat. Ne işe yarar, kim kullanır, neden fark yaratır? Stant ekibi seni değerlendirecek!',
+ ans:null},
+
+{id:64,type:'gorev',diff:'gorev',cat:'Tekerleme',emoji:'👅',color:'#c77dff',timer:30,
+ q:'Zor Tekerleme Zamanı!',
+ hint:'30 saniye içinde 3 kez doğru oku:<br><br><span class="hl">"Bir berber bir berbere gel beraber bir berber dükkanı açalım demiş."</span>',
+ ans:null},
+
+{id:65,type:'gorev',diff:'gorev',cat:'Yaratıcılık',emoji:'💡',color:'#c77dff',timer:60,
+ q:'ADİS Olmadan 1 Dakika!',
+ hint:'Stant görevlisi seninle tam 60 saniye boyunca <b>sadece jestler, mimikler ve göz temasıyla</b> iletişim kurmaya çalışacak. Sen de yanıt ver! Konuşmak yasak!',
+ ans:null},
+
+{id:66,type:'gorev',diff:'gorev',cat:'Eşleştirme',emoji:'🧩',color:'#c77dff',timer:60,
+ q:'Tanıyı ADİS Aracıyla Eşleştir!',
+ hint:'Görevli sana 3 tanı söyleyecek: <span class="hl">afazi · serebral palsi · OSB</span>.<br><br>Her birine en uygun ADİS aracını eşleştir ve kısaca neden uygun olduğunu açıkla.',
+ ans:null},
+
+{id:67,type:'gorev',diff:'gorev',cat:'Şarkı',emoji:'🎵',color:'#c77dff',timer:30,
+ q:'Prozodi ile Şarkı Söyle!',
+ hint:'Aşağıdaki cümleyi <b>şarkı gibi</b> söyle — melodi, ritim ve vurgu ekle:<br><br><span class="hl">"Diltigo ile iletişim kuruyorum!"</span><br><br>Ne kadar yaratıcı olursan o kadar iyi!',
+ ans:null},
+
+{id:68,type:'gorev',diff:'gorev',cat:'Hız Turu',emoji:'⚡',color:'#c77dff',timer:45,
+ q:'Hız Turu: ADİS kategorilerini say!',
+ hint:'45 saniye içinde mümkün olduğunca çok ADİS aracı, yöntemi veya kategorisi say. Tekrar yok!<br><br><span class="hl">Örnekler: PECS, SGD, sembol panosu, işaret dili, Diltigo…</span>',
+ ans:null},
+
+{id:69,type:'gorev',diff:'gorev',cat:'Sürpriz',emoji:'🎲',color:'#c77dff',timer:null,
+ q:'🎲 Sürpriz Görev!',
+ hint:'Stant görevlisi sana <b>anlık ve özel</b> bir görev verecek. Ne olacağını bilmiyorsun — bu yüzden çift ödül kazanma şansın var!<br><br>Hazır mısın?',
+ ans:null},
+
+{id:70,type:'gorev',diff:'gorev',cat:'Empati',emoji:'💙',color:'#c77dff',timer:60,
+ q:'Sözsüz İletişim Deneyi',
+ hint:'Stant görevlisi sana bir duygu kartı gösterecek (mutlu, üzgün, kızgın, şaşkın, korkmuş). Sen yalnızca <b>yüz ifaden ve bedenin</b>le bu duyguyu ifade et. Hiç konuşmadan!<br><br>ADİS kullanan bireylerin dünyasını 1 dakika deneyimle.',
+ ans:null},
+
+];
+
+/* ══════════════════════════════════════════ */
+
+let filter='all', drawn=[], timerIv=null, timerSec=0, players=[], activeP=null;
+
+// COUNTER
+function updateCounters(){
+  const qs=POOL.filter(c=>c.type==='soru');
+  const ts=POOL.filter(c=>c.type==='gorev');
+  document.getElementById('cntAll').textContent=POOL.length;
+  document.getElementById('cntE').textContent=qs.filter(c=>c.diff==='⭐').length;
+  document.getElementById('cntM').textContent=qs.filter(c=>c.diff==='⭐⭐').length;
+  document.getElementById('cntH').textContent=qs.filter(c=>c.diff==='⭐⭐⭐').length;
+  document.getElementById('cntT').textContent=ts.length;
+}
+updateCounters();
+
+// FILTER
+function setFilter(d,btn){
+  filter=d;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('emptyMsg').classList.remove('show');
+  document.getElementById('btnHint').style.display='block';
+}
+
+// POOL filtered + not yet drawn
+function getPool(){
+  let p;
+  if(filter==='all') p=POOL;
+  else if(filter==='gorev') p=POOL.filter(c=>c.type==='gorev');
+  else p=POOL.filter(c=>c.diff===filter);
+  const notDrawn=p.filter(c=>!drawn.includes(c.id));
+  return notDrawn.length?notDrawn:p; // reset if all drawn
+}
+
+// DRAW
+function draw(){
+  const pool=getPool();
+  if(!pool.length){
+    document.getElementById('emptyMsg').classList.add('show');
+    return;
+  }
+  document.getElementById('emptyMsg').classList.remove('show');
+
+  const btn=document.getElementById('drawBtn');
+  btn.classList.add('spinning');
+  setTimeout(()=>btn.classList.remove('spinning'),500);
+
+  const card=pool[Math.floor(Math.random()*pool.length)];
+  drawn.push(card.id);
+  if(drawn.length>POOL.length) drawn=[];
+
+  renderCard(card);
+  addHistory(card);
+  if(card.type==='gorev') triggerConfetti(15);
+  document.getElementById('btnHint').textContent=`${drawn.length} / ${POOL.length} kart çekildi`;
+}
+
+function renderCard(c){
+  // glow
+  document.getElementById('cardGlow').style.background=c.color;
+  // badge
+  const bTxt=c.type==='soru'?('💡 '+c.diff+' · SORU'):'🎭 GÖREV';
+  document.getElementById('cardBadgeTxt').textContent=bTxt;
+  const badge=document.getElementById('cardBadge');
+  badge.style.background=c.color+'22';
+  badge.style.color=c.color;
+  badge.style.border='1px solid '+c.color+'44';
+  document.getElementById('cardBdot').style.background=c.color;
+  // num
+  document.getElementById('cardNum').textContent='#'+String(c.id).padStart(2,'0');
+  // cat/q/hint
+  document.getElementById('cardCat').textContent=c.cat.toUpperCase();
+  document.getElementById('cardQ').textContent=c.q;
+  document.getElementById('cardHint').innerHTML=c.hint;
+  // timer
+  const tRow=document.getElementById('cardTimerRow');
+  if(c.timer){
+    tRow.style.display='flex';
+    timerSec=c.timer;
+    const tb=document.getElementById('timerBtn');
+    tb.disabled=false;tb.textContent='⏱ '+fmt(c.timer)+' Başlat';
+    const td=document.getElementById('timerDisp');
+    td.className='tdisp';td.textContent='';
+    if(timerIv){clearInterval(timerIv);timerIv=null;}
+  } else tRow.style.display='none';
+  // answer
+  const ansWrap=document.getElementById('cardAnsWrap');
+  const divAns=document.getElementById('cardDividerAns');
+  if(c.ans){
+    ansWrap.style.display='block';divAns.style.display='block';
+    document.getElementById('answerBox').innerHTML=c.ans;
+    document.getElementById('answerBox').classList.remove('show');
+    const tab=document.getElementById('toggleAnsBtn');
+    tab.classList.remove('open');
+    tab.querySelector('span:first-child').textContent='🔍 Cevabı Göster (sadece görevli açar)';
+  } else {ansWrap.style.display='none';divAns.style.display='none';}
+  // bottom
+  document.getElementById('cardStars').textContent=c.type==='soru'?c.diff:'🎭';
+  const pt=document.getElementById('puanTag');
+  const pts={⭐:'1 Puan','⭐⭐':'2 Puan','⭐⭐⭐':'3 Puan','gorev':'Performans'};
+  const pcol={⭐:c.color,'⭐⭐':c.color,'⭐⭐⭐':c.color,'gorev':'#c77dff'};
+  pt.textContent=pts[c.diff]||'Performans';
+  pt.style.background=c.color+'22';pt.style.color=c.color;pt.style.border='1px solid '+c.color+'44';
+
+  const wrap=document.getElementById('cardWrap');
+  wrap.classList.remove('show');
+  void wrap.offsetWidth;
+  wrap.classList.add('show');
+}
+
+// TIMER
+function startTimer(){
+  if(timerIv){clearInterval(timerIv);timerIv=null;}
+  const tb=document.getElementById('timerBtn');
+  const td=document.getElementById('timerDisp');
+  let rem=timerSec;
+  tb.disabled=true;
+  td.className='tdisp run';td.textContent=fmt(rem);
+  timerIv=setInterval(()=>{
+    rem--;
+    td.textContent=fmt(rem);
+    if(rem<=5&&rem>0) td.classList.add('warn');
+    if(rem<=0){
+      clearInterval(timerIv);timerIv=null;
+      td.textContent='✅ Bitti!';td.className='tdisp done';
+      tb.disabled=false;tb.textContent='🔄 Tekrar';
+      showToast('⏰ Süre doldu!');
+    }
+  },1000);
+}
+function fmt(s){return s>=60?Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60:s+' sn'}
+
+// ANSWER TOGGLE
+function toggleAns(){
+  const box=document.getElementById('answerBox');
+  const btn=document.getElementById('toggleAnsBtn');
+  const open=box.classList.contains('show');
+  box.classList.toggle('show',!open);
+  btn.classList.toggle('open',!open);
+  btn.querySelector('span:first-child').textContent=open?'🔍 Cevabı Göster (sadece görevli açar)':'✅ Cevabı Gizle';
+}
+
+// HISTORY
+function addHistory(c){
+  const list=document.getElementById('histList');
+  const wrap=document.getElementById('historyWrap');
+  wrap.style.display='block';
+  const item=document.createElement('div');
+  item.className='hitem';
+  item.innerHTML=`<span class="hnum">#${c.id}</span><span class="hd">${c.type==='soru'?c.diff:'🎭'}</span><span class="hq">${c.q}</span>`;
+  list.insertBefore(item,list.firstChild);
+  if(list.children.length>12) list.removeChild(list.lastChild);
+}
+
+// PLAYERS
+function addP(){
+  const i=document.getElementById('pni');
+  const name=i.value.trim();
+  if(!name)return;
+  if(players.find(p=>p.name===name)){showToast('Bu isim zaten var!');return}
+  players.push({name,score:0,id:Date.now()});
+  i.value='';renderP();showToast('✅ '+name+' eklendi!');
+}
+function renderP(){
+  const el=document.getElementById('plist');
+  if(!players.length){el.innerHTML='<span style="color:var(--dim);font-size:.83rem">Katılımcı eklenmedi.</span>';return}
+  const medals=['🥇','🥈','🥉'];
+  const sorted=[...players].sort((a,b)=>b.score-a.score);
+  el.innerHTML=players.map(p=>{
+    const rank=sorted.indexOf(p);
+    return`<div class="pcard ${activeP===p.id?'active':''}" onclick="selP(${p.id})">
+      <span class="prank">${medals[rank]||'🎖'}</span>
+      <div><div class="pname">${p.name}</div>
+        <div class="sp-pts">
+          <button class="spt p1" onclick="event.stopPropagation();addScore(${p.id},1)">+1</button>
+          <button class="spt p2" onclick="event.stopPropagation();addScore(${p.id},2)">+2</button>
+          <button class="spt p3" onclick="event.stopPropagation();addScore(${p.id},3)">+3</button>
+          <button class="spt pm" onclick="event.stopPropagation();addScore(${p.id},-1)">−1</button>
+        </div>
+      </div>
+      <span class="pscore">${p.score}</span>
+      <button class="pdel" onclick="event.stopPropagation();remP(${p.id})">✕</button>
+    </div>`}).join('');
+}
+function selP(id){activeP=activeP===id?null:id;renderP()}
+function addScore(id,pts){
+  const p=players.find(p=>p.id===id);if(!p)return;
+  p.score=Math.max(0,p.score+pts);renderP();
+  if(pts>0){showToast('🎉 '+p.name+' → '+p.score+' puan!');if(pts>=3)triggerConfetti(35);}
+}
+function remP(id){players=players.filter(p=>p.id!==id);if(activeP===id)activeP=null;renderP()}
+function resetAll(){players.forEach(p=>p.score=0);drawn=[];renderP();showToast('🔄 Sıfırlandı')}
+
+// CONFETTI
+const cc=['#c77dff','#ff4d6d','#43d98b','#48cae4','#f8961e','#fff','#a78bfa','#34d399'];
+function triggerConfetti(n=20){
+  const w=document.getElementById('cw');
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='cp';
+    const sz=6+Math.random()*9;
+    p.style.cssText=`left:${Math.random()*100}%;top:${-20-Math.random()*40}px;width:${sz}px;height:${sz}px;background:${cc[Math.floor(Math.random()*cc.length)]};border-radius:${Math.random()>.5?'50%':'3px'};animation-duration:${1.5+Math.random()*2.5}s;animation-delay:${Math.random()*.5}s;`;
+    w.appendChild(p);p.addEventListener('animationend',()=>p.remove());
+  }
+}
+
+// TOAST
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// keyboard shortcut
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();draw()}});
+</script>
+</body>
+</html>
